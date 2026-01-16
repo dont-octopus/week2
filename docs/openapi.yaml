@@ -1,0 +1,1187 @@
+openapi: 3.0.4
+info:
+  title: Concert Reservation Service
+  description: 콘서트 예약 페이지를 만드는 프로젝트입니다.
+  version: 1.0.0
+servers:
+  - url: https://virtserver.swaggerhub.com/nothing-192/consert_reservation_service/1.0.0
+    description: SwaggerHub API Auto Mocking
+tags:
+  - name: login
+    description: 로그인 관리
+  - name: users
+    description: 유저 관리
+  - name: shows
+    description: 공연 관리
+  - name: reservations
+    description: 예약 관리
+  - name: queue
+    description: 대기열 관리
+paths:
+  /login:
+    post:
+      tags:
+        - login
+      summary: 유저 로그인 API
+      description: |
+        ID와 비밀번호를 받아 로그인합니다.
+        성공 시 Access Token을 반환합니다.
+      requestBody:
+        description: 로그인 정보 입력
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: 로그인 성공 및 토큰 발급
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200"
+        "400":
+          description: 잘못된 입력
+        "401":
+          description: 아이디 or 비밀번호 불일치
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /users/signup:
+    post:
+      tags:
+        - users
+      summary: 유저 회원가입 API
+      description: |
+        유저 정보를 입력받습니다.
+        성공적으로 가입되면 유저 고유 id를 반환합니다.
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SignupRequest"
+      responses:
+        "200":
+          description: 회원가입 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_1"
+        "400":
+          description: 잘못된 입력
+        "409":
+          description: 전화번호 or 이메일 중복
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /users/{id}:
+    get:
+      tags:
+        - users
+      summary: 유저 정보 조회 API
+      description: 유저 고유 id를 받아서 유저 정보를 반환합니다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_2"
+        "401":
+          description: 인증 실패(로그인 필요)
+        "404":
+          description: 없는 유저
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /users/{id}/points:
+    get:
+      tags:
+        - users
+      summary: 유저의 포인트 조회 api
+      description: 유저 고유 id를 입력받아 현재 포인트를 조회한다
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_3"
+        "401":
+          description: 인증 실패(로그인필요)
+        "404":
+          description: 없는 유저
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /users/{id}/points/charge:
+    post:
+      tags:
+        - users
+      summary: 포인트 충전 API
+      description: |
+        충전 금액과 충전 방식을 입력합니다.
+        성공하면 충전 후 금액과 관련 정보를 반환합니다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/points_charge_body"
+      responses:
+        "200":
+          description: 충전 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_4"
+        "400":
+          description: 잘못된 입력
+        "401":
+          description: 인증실패(로그인 필요)
+        "404":
+          description: 없는 유저
+        "422":
+          description: 충전 불가(한도초과 등)
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /users/{id}/points/use:
+    patch:
+      tags:
+        - users
+      summary: 포인트 사용 API
+      description: |
+        사용할 show_id와 사용할 포인트를 입력한다.
+        성공하면 사용 후 포인트와 기타 정보가 반환된다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/points_use_body"
+      responses:
+        "200":
+          description: success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_5"
+        "400":
+          description: 잘못된 데이터
+        "401":
+          description: 인증실패(로그인 필요)
+        "404":
+          description: 없는 유저
+        "422":
+          description: 포인트 부족
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /users/{id}/points/history:
+    get:
+      tags:
+        - users
+      summary: 포인트 기록 조회 API
+      description: 유저의 포인트 사용 기록에 대한 정보를 반확합니다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_6"
+        "401":
+          description: 인증실패(로그인 필요)
+        "404":
+          description: 없는 유저
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+    post:
+      tags:
+        - users
+      summary: 포인트 기록 저장 API
+      description: 포인트 변동 내역(기록) 저장
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/points_history_body"
+      responses:
+        "200":
+          description: success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_7"
+        "400":
+          description: 잘못된 요청 데이터
+        "401":
+          description: 인증실패(로그인 필요)
+        "404":
+          description: 없는 유저
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /users/{id}/reservations:
+    get:
+      tags:
+        - users
+      summary: 예매 리스트 조회 API
+      description: 유저가 예매한 리스트를 반환합니다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        "200":
+          description: success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_8"
+        "401":
+          description: 인증실패(로그인 필요)
+        "404":
+          description: 없는 유저
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+    post:
+      tags:
+        - users
+      summary: 예매 내용 저장 API
+      description: 공연에 대한 예매정보를 반환한다.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/id_reservations_body"
+      responses:
+        "200":
+          description: success
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_9"
+        "400":
+          description: 잘못된 데이터
+        "401":
+          description: 인증실패(로그인 필요)
+        "404":
+          description: 없는 유저 or 공연
+        "409":
+          description: 좌석 중복 예
+        "422":
+          description: 포인트 부족
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /shows/search:
+    get:
+      tags:
+        - shows
+      summary: 공연 검색 API
+      description: "쿼리 파라메터로 키워드(공연명, 가수 등)을 입력받아 정보를 반환합니다"
+      parameters:
+        - name: keyword
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_10"
+        "400":
+          description: 잘못된 검색
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /shows:
+    get:
+      tags:
+        - shows
+      summary: 공연 리스트 조회 API
+      description: 공연의 간단한 정보를 리스트 형식으로 반환합다
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_11"
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /shows/{show_id}:
+    get:
+      tags:
+        - shows
+      summary: 공연 상세 단건 정보 조회 API
+      description: 공연 id를 입력하면 세부 정보를 반환합니다.
+      parameters:
+        - name: show_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: 조회 성공
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_12"
+  /reservations/{id}:
+    post:
+      tags:
+        - reservations
+      description: 예매 진행
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReservationRequest"
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_13"
+        "400":
+          description: 잘못된 데이터
+        "401":
+          description: 인증실패(로그인 필요)
+        "404":
+          description: 없는 유저 or 공
+        "409":
+          description: 좌석 중복 예
+        "422":
+          description: 포인트 부족
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+        - WaitingTokenAuth: []
+  /reservations/{reservation_id}:
+    get:
+      tags:
+        - reservations
+      summary: 예매 정보 단건 세부 조회
+      description: 예약번호를 입력하면 예매 관련 세부 정보를 반환합니다.
+      parameters:
+        - name: reservation_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_14"
+        "401":
+          description: 인증실패(로그인필요)
+        "404":
+          description: 없는 예약
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+    delete:
+      tags:
+        - reservations
+      summary: 예매 취소 API
+      description: 성공적으로 튀소되면 취소한 날짜를 반환합니다.
+      parameters:
+        - name: reservation_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 취소 완료
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_15"
+        "401":
+          description: 인증 실패(로그인 필요)
+        "403":
+          description: 삭제 권한 없음
+        "404":
+          description: 없는 예약
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /queue:
+    post:
+      tags:
+        - queue
+      description: 대기열 입장
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_16"
+        "401":
+          description: 로그인 토큰 누락 or 만료(재로그인 유)
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - BearerAuth: []
+  /queue/rank:
+    get:
+      tags:
+        - queue
+      description: 대기 순번 조회
+      responses:
+        "200":
+          description: Successful operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/inline_response_200_17"
+        "400":
+          description: 대기열 토큰 누
+        "401":
+          description: "토큰위변조(유효하지 않은 or 훼손된 자격증명), 만료된 토큰(다시 대기 시작, TTL관련"
+        "500":
+          description: 서버 오류
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+      security:
+        - WaitingTokenAuth: []
+components:
+  schemas:
+    Error:
+      required:
+        - code
+        - message
+      type: object
+      properties:
+        code:
+          type: integer
+          description: 에러 코드
+          format: int32
+          example: 4001
+        message:
+          type: string
+          description: 에러 메시지
+          example: Internal Server Error
+    LoginRequest:
+      required:
+        - pw
+        - user_id
+      type: object
+      properties:
+        user_id:
+          type: string
+          description: 사용자 아이디
+          example: user1234
+        pw:
+          type: string
+          format: password
+          example: mypassword123!
+    LoginResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: "이후 요청 헤더(Authorization: Bearer)에 사용할 토큰"
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+    UserBase:
+      required:
+        - address
+        - birthday
+        - email
+        - phone_num
+        - user_id
+        - username
+      type: object
+      properties:
+        user_id:
+          type: string
+          example: user1234
+        username:
+          type: string
+          example: theUser
+        phone_num:
+          type: string
+          example: 010-1234-5678
+        email:
+          type: string
+          example: john@email.com
+        birthday:
+          type: string
+          format: date
+          example: 2000-01-01
+        address:
+          type: string
+          example: 서울 종로구 청계천로
+    SignupRequest:
+      allOf:
+        - $ref: "#/components/schemas/UserBase"
+        - required:
+            - pw
+            - pw_confirm
+          type: object
+          properties:
+            pw:
+              type: string
+              format: password
+              example: mypassword123!
+            pw_confirm:
+              type: string
+              format: password
+              example: mypassword123!
+    UserDetailData:
+      allOf:
+        - $ref: "#/components/schemas/UserBase"
+        - required:
+            - id
+            - point
+            - user_status
+          type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+              example: 10
+            point:
+              type: integer
+              format: int32
+              example: 150000
+            user_status:
+              type: string
+              description: "상태값 (활성화, 휴면, 탈 중 하나)"
+              example: ACTIVE
+              enum:
+                - ACTIVE
+                - INACTIVE
+                - DELETED
+    Point:
+      required:
+        - id
+        - point
+        - user_id
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 3
+        user_id:
+          type: string
+          example: user1234
+        point:
+          type: integer
+          format: int32
+          example: 150000
+    PointHistory:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            amount:
+              type: integer
+            type:
+              type: string
+              enum:
+                - USE
+                - CHARGE
+            show_id:
+              type: string
+              nullable: true
+            show_name:
+              type: string
+              nullable: true
+            date:
+              type: string
+              format: date-time
+        - $ref: "#/components/schemas/CommonTimestamp"
+    ReservationRequest:
+      required:
+        - date
+        - pay_form
+        - person
+        - seat
+        - show_id
+        - time
+      type: object
+      properties:
+        show_id:
+          type: string
+        date:
+          type: string
+          format: date
+        time:
+          type: string
+        person:
+          type: integer
+        seat:
+          type: string
+        reservation_name:
+          type: string
+        reservation_phone_num:
+          type: string
+        discount_enum:
+          type: string
+        pay_form:
+          type: string
+          enum:
+            - CARD
+            - CASH
+            - POINT
+    ReservationResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        show_id:
+          type: string
+        show_name:
+          type: string
+        reservation_id:
+          type: string
+        reservation_name:
+          type: string
+    ReservationInfo:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        reservation_id:
+          type: string
+        reservation_date:
+          type: string
+          format: date
+        reservation_price:
+          type: integer
+        show_image:
+          type: string
+        show_name:
+          type: string
+        singer:
+          type: string
+    ReservationDetails:
+      allOf:
+        - $ref: "#/components/schemas/ReservationInfo"
+        - type: object
+          properties:
+            user_id:
+              type: integer
+              format: int64
+            show_id:
+              type: string
+            reserved_name:
+              type: string
+            reserved_phone_num:
+              type: string
+            reservation_status:
+              type: string
+              enum:
+                - pending
+                - confirmed
+                - payment_failed
+                - expired
+                - user_cancel_requested
+                - event_cancelled
+                - refund_completed
+            pay_form:
+              type: string
+            show_date:
+              type: string
+              format: date
+            show_time:
+              type: string
+            show_status:
+              type: string
+              enum:
+                - resisterd
+                - sale_pending
+                - on_sale
+                - suspended
+                - completed
+                - cancelled
+    ShowBase:
+      type: object
+      properties:
+        show_id:
+          type: string
+        show_name:
+          type: string
+        show_image:
+          type: string
+        singer:
+          type: string
+        show_date:
+          type: string
+          format: date
+        running_time:
+          type: integer
+          description: 분 단위
+    ShowDetail:
+      allOf:
+        - $ref: "#/components/schemas/ShowBase"
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            show_time:
+              type: string
+              example: 19:00
+            reserve_date:
+              type: string
+              format: date
+            price:
+              type: integer
+            notice:
+              type: string
+            details:
+              type: string
+              description: 상세 이미지 URL 등
+            show_status:
+              type: string
+              enum:
+                - AVAILABLE
+                - SOLD_OUT
+                - ENDED
+    BaseResponse:
+      required:
+        - result_code
+        - result_message
+      type: object
+      properties:
+        result_code:
+          type: string
+          example: "200"
+        result_message:
+          type: string
+          example: 성공
+    CommonTimestamp:
+      type: object
+      properties:
+        created_at:
+          type: string
+          description: 생성일시
+          format: date-time
+        updated_at:
+          type: string
+          description: 수정일시
+          format: date-time
+    inline_response_200:
+      allOf:
+        - $ref: "#/components/schemas/LoginResponse"
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_1:
+      allOf:
+        - required:
+            - id
+          type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+              example: 10
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_2:
+      allOf:
+        - $ref: "#/components/schemas/UserDetailData"
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_3:
+      allOf:
+        - $ref: "#/components/schemas/Point"
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    points_charge_body:
+      required:
+        - amount
+        - pay_form
+      type: object
+      properties:
+        amount:
+          type: integer
+          format: int32
+          example: 50000
+        pay_form:
+          type: string
+          description: "카드결제, 무통장입금"
+          example: credit_card
+          enum:
+            - credit_card
+            - account_transfer
+    inline_response_200_4:
+      allOf:
+        - $ref: "#/components/schemas/Point"
+        - required:
+            - pay_form
+          type: object
+          properties:
+            pay_form:
+              type: string
+              example: credit_card
+              enum:
+                - credit_card
+                - account_transfer
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    points_use_body:
+      required:
+        - amount
+        - show_id
+      type: object
+      properties:
+        show_id:
+          type: string
+        amount:
+          type: integer
+    inline_response_200_5:
+      allOf:
+        - $ref: "#/components/schemas/Point"
+        - required:
+            - show_id
+          type: object
+          properties:
+            show_id:
+              type: string
+              example: "101010101010"
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_6:
+      allOf:
+        - type: object
+          properties:
+            user_id:
+              type: integer
+              format: int64
+            point:
+              type: integer
+            histories:
+              type: array
+              items:
+                $ref: "#/components/schemas/PointHistory"
+        - $ref: "#/components/schemas/BaseResponse"
+    points_history_body:
+      required:
+        - amount
+      type: object
+      properties:
+        amount:
+          type: integer
+    inline_response_200_7:
+      allOf:
+        - $ref: "#/components/schemas/PointHistory"
+        - type: object
+          properties:
+            user_id:
+              type: integer
+              format: int64
+        - $ref: "#/components/schemas/BaseResponse"
+        - $ref: "#/components/schemas/CommonTimestamp"
+    inline_response_200_8:
+      allOf:
+        - $ref: "#/components/schemas/BaseResponse"
+        - type: object
+          properties:
+            user_id:
+              type: integer
+              format: int64
+            reservations:
+              type: array
+              items:
+                allOf:
+                  - $ref: "#/components/schemas/ReservationInfo"
+                  - $ref: "#/components/schemas/CommonTimestamp"
+    id_reservations_body:
+      required:
+        - show_id
+      type: object
+      properties:
+        show_id:
+          type: string
+    inline_response_200_9:
+      allOf:
+        - type: object
+          properties:
+            id:
+              type: integer
+              format: int64
+            user_id:
+              type: integer
+              format: int64
+            show_id:
+              type: string
+            reservation_id:
+              type: string
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_10:
+      allOf:
+        - type: object
+          properties:
+            data:
+              type: array
+              items:
+                $ref: "#/components/schemas/inline_response_200_10_data"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_11:
+      allOf:
+        - $ref: "#/components/schemas/BaseResponse"
+        - type: object
+          properties:
+            count:
+              type: integer
+            shows_list:
+              type: array
+              items:
+                allOf:
+                  - type: object
+                    properties:
+                      id:
+                        type: integer
+                        format: int64
+                      reserve_date:
+                        type: string
+                        format: date-time
+                  - $ref: "#/components/schemas/ShowBase"
+                  - $ref: "#/components/schemas/CommonTimestamp"
+    inline_response_200_12:
+      allOf:
+        - $ref: "#/components/schemas/ShowDetail"
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_13:
+      allOf:
+        - $ref: "#/components/schemas/ReservationResponse"
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_14:
+      allOf:
+        - $ref: "#/components/schemas/ReservationDetails"
+        - $ref: "#/components/schemas/CommonTimestamp"
+        - $ref: "#/components/schemas/BaseResponse"
+    inline_response_200_15:
+      allOf:
+        - $ref: "#/components/schemas/BaseResponse"
+        - type: object
+          properties:
+            created_at:
+              type: string
+              format: date-time
+    inline_response_200_16:
+      type: object
+      properties:
+        rank:
+          type: integer
+        left_rank:
+          type: integer
+        waiting_token:
+          type: string
+    inline_response_200_17:
+      type: object
+      properties:
+        rank:
+          type: integer
+        left_rank:
+          type: integer
+        allowed:
+          type: boolean
+    inline_response_200_10_data:
+      properties:
+        show_id:
+          type: string
+        show_name:
+          type: string
+        singer:
+          type: string
+        show_image:
+          type: string
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    WaitingTokenAuth:
+      type: apiKey
+      name: Authorization
+      in: header
