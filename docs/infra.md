@@ -1,4 +1,4 @@
-## Infra
+## Infra 구성도
 ```mermaid
 graph TD
 
@@ -72,7 +72,6 @@ graph TD
 ```
 
 ## Description
-
 1. 유저의 API요청
 2. 암호화된 HTTPS 데이터로 ALB에 전달
 3. ALB에서 HTTPS(SSL인증서) 처리, 서버 분산(트래픽 관리) → 클러스터 외부

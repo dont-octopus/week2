@@ -120,7 +120,7 @@ erDiagram
 
 ```
 
-## Verification
+## 유효성 검증, 인증
 | 엔터티 | 유효성 (Validation) | 권한/인증 (Auth) | 상태 전이 (State Transition) | 페이지네이션 / 정렬 | 에러 응답 포맷 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **User** | • `user_id`, `name`<br>• `pw_hash`: bcrypt 해시(60자)<br>• `phone_num`: 핸드폰 형식<br>• `email`: 이메일 형식<br>• `birthday`: 미래 날짜 불가<br>• `point`: 0 이상<br>• `deleted_date`: 활성시 NULL | • **로그인 필수**<br>• 조회/수정: 본인만<br>• 관리자: 모든 유저 조회 가능 | **[흐름]**<br>• **ACTIVE** → **INACTIVE** (휴면)<br>• **ACTIVE** → **DELETED** (탈퇴)<br>• **INACTIVE** → **ACTIVE** (재활성화)<br><br>**[롤백]**<br>• **DELETED**는 복구 불가 | - | `error_code`<br>`message`<br>`timestamp`<br>`path`<br>`details` {<br>&nbsp;&nbsp;`field`, `reason`<br>} |
